@@ -1,2 +1,2 @@
 # SQL_Credit_Card
-It contains 9 Sql queries based on Windows function, CTEs, subqueries etc
+Included are nine advanced SQL queries that utilize window functions, CTEs, and subqueries.
