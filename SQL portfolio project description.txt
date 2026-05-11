@@ -1,15 +1,5 @@
-SQL porfolio project.
-download credit card transactions dataset from below link :
-https://www.kaggle.com/datasets/thedevastator/analyzing-credit-card-spending-habits-in-india
-import the dataset in sql server with table name : credit_card_transcations
-change the column names to lower case before importing data to sql server.Also replace space within column names with underscore.
-(alternatively you can use the dataset present in zip file)
-while importing make sure to change the data types of columns. by defualt it shows everything as varchar.
 
-write 4-6 queries to explore the dataset and put your findings 
-
-solve below questions
-1- write a query to print top 5 cities with highest spends and their percentage contribution of total credit card spends 
+--1- write a query to print top 5 cities with highest spends and their percentage contribution of total credit card spends 
 
 With Citywise_spend AS (
 select city, sum(amount) as spend
@@ -23,7 +13,7 @@ select city, spend, Total_CC_Spend,ROUND((spend*100.00 /Total_CC_Spend),2) As pe
 from Citywise_spend,Total_CC
 order by spend desc LIMIT 5 
 
-2- write a query to print highest spend month and amount spent in that month for each card type
+--2- write a query to print highest spend month and amount spent in that month for each card type
 With CTE as (
 select card_type,strftime('%Y', tdate)  as Year, strftime('%m', tdate)  as Month, SUM(amount) as Spend
 from Credit_Card
@@ -34,7 +24,7 @@ select *, Rank() over(partition by card_type order by spend desc) as rn
 from CTE
 )
 select * from CTE2 where rn=1
-3- write a query to print the transaction details(all columns from the table) for each card type when
+--3- write a query to print the transaction details(all columns from the table) for each card type when
 it reaches a cumulative of 1000000 total spends(We should have 4 rows in the o/p one for each card type)
 
 With CTE1 as (
@@ -48,7 +38,7 @@ With CTE1 as (
   where rn=1
   
 
-4- write a query to find city which had lowest percentage spend for gold card type
+--4- write a query to find city which had lowest percentage spend for gold card type
 
 
 With CTE AS (
@@ -66,7 +56,7 @@ from CTE, CTE2
 order by Round((City_spend * 1.0 / total_spend)*100,2)
 limit 1
 
-5- write a query to print 3 columns:  city, highest_expense_type , lowest_expense_type (example format : Delhi , bills, Fuel)
+--5- write a query to print 3 columns:  city, highest_expense_type , lowest_expense_type (example format : Delhi , bills, Fuel)
 With cte as(
  select city,exp_type, SUM(amount) as spend
  from Credit_Card
@@ -79,7 +69,7 @@ With cte as(
   select h.city, h.exp_type as hightest_exp_type, l.exp_type as lowest_exp_type
   from cte2 h join cte2 l on h.city=l.city
   where l.rnl=1 and h.rnh=1
-6- write a query to find percentage contribution of spends by females for each expense type
+--6- write a query to find percentage contribution of spends by females for each expense type
 
 With Tot_spend as ( 
 select exp_type,SUM(amount) as spend_Total
@@ -95,7 +85,7 @@ group by exp_type,gender)
 select t.exp_type,spend_Total,spend, ROUND((spend*1.0 /spend_Total)*100,2) as percentage
 from Tot_spend t join gender_spend g on t.exp_type = g.exp_type
 
-7- which card and expense type combination saw highest month over month growth in Jan-2014
+--7- which card and expense type combination saw highest month over month growth in Jan-2014
 With CTE1 as (
 select card_type, exp_type, strftime('%Y', Tdate) AS Years, strftime('%m', Tdate) AS Month, sum(amount) as Spend, 
 lag(SUM(amount)) over (partition by card_type, exp_type order by strftime('%Y', Tdate),strftime('%m', Tdate) ASC) as prev_month_spend
@@ -108,10 +98,28 @@ from CTE1
 where Years='2014' and month='01'
 order by Round(((spend*1.0 - prev_month_spend*1.0)/prev_month_spend*1.0)*100,2) desc limit 1
 
-9- during weekends which city has highest total spend to total no of transcations ratio 
-10- which city took least number of days to reach its 500th transaction after the first transaction in that city
+--8- during weekends which city has highest total spend to total no of transcations ratio 
 
+SELECT City,sum(amount)/COUNT(1) as ratio
+FROM Credit_Card
+WHERE strftime('%w', Tdate) IN ('0', '6')
+group by City
+order by City DESC
+limit 1
+9- which city took least number of days to reach its 500th transaction after the first transaction in that city
 
-once you are done with this create a github repo to put that link in your resume. Some example github links:
-https://github.com/ptyadana/SQL-Data-Analysis-and-Visualization-Projects/tree/master/Advanced%20SQL%20for%20Application%20Development
-https://github.com/AlexTheAnalyst/PortfolioProjects/blob/main/COVID%20Portfolio%20Project%20-%20Data%20Exploration.sql
+With CTE as(
+select city, tdate, row_number() over (partition by city order by Tdate asc) as row_no
+from Credit_Card),
+CTE2 as(
+select city,
+Min(case when row_no=1 then tdate end) as first_txn_date,
+MAX(case when row_no=500 then tdate end) as five00txn_date
+from CTE
+group by city)
+
+select *, julianday(five00txn_date)-julianday(first_txn_date) as no_of_days
+from CTE2
+group by city
+order by julianday(five00txn_date)-julianday(first_txn_date)
+Limit 1
